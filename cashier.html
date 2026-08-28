@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sari-Sari Store POS — Cashier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/cashier.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/utilities.css">
+</head>
+<body class="cashier-page">
+
+<div id="mainApp">
+  <div id="appContent">
+
+    <!-- === SIDEBAR === -->
+    <aside class="app-sidebar" id="appSidebar">
+      <div class="sidebar-header">
+        <h2>🏪 Aking Tindahan</h2>
+        <div class="sidebar-subtitle">POS Terminal</div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-module-section" data-module="cashier">
+          <a class="nav-item active" data-view="cashier" onclick="CashierModule.switchView('cashier')">
+            <span class="nav-icon">🛒</span>
+            <span class="nav-label">Point of Sale</span>
+          </a>
+          <a class="nav-item" data-view="cashier-transactions" onclick="CashierModule.switchView('cashier-transactions')">
+            <span class="nav-icon">🧾</span>
+            <span class="nav-label">Transactions</span>
+          </a>
+          <a class="nav-item" data-view="cashier-receipts" onclick="CashierModule.switchView('cashier-receipts')">
+            <span class="nav-icon">📄</span>
+            <span class="nav-label">Receipts</span>
+          </a>
+          <a class="nav-item" data-view="cashier-profile" onclick="CashierModule.switchView('cashier-profile')">
+            <span class="nav-icon">👤</span>
+            <span class="nav-label">My Profile</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="sidebar-user-avatar" id="userAvatar">C</div>
+          <div class="sidebar-user-info">
+            <div class="sidebar-user-name" id="currentUserDisplay"></div>
+            <div class="sidebar-user-role" id="currentUserRole">cashier</div>
+          </div>
+        </div>
+        <div class="sidebar-footer-actions">
+          <button class="btn btn-ghost btn-sm btn-logout" onclick="handleLogout()" title="Logout">🚪 Logout</button>
+          <div class="theme-toggle-mini" onclick="toggleTheme()" id="themeToggleBtn" title="Toggle theme">
+            <span class="theme-toggle-icon" id="themeToggleIcon">🌙</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- === MAIN CONTENT === -->
+    <main class="main-content">
+
+      <!-- === POINT OF SALE PANEL === -->
+      <section id="cashier" class="panel pos-panel active" data-module="cashier">
+
+        <div class="pos-topbar">
+          <div class="pos-topbar-left">
+            <span class="pos-store-name" id="posStoreName">🏪 Aking Tindahan</span>
+          </div>
+          <div class="pos-topbar-center">
+            <span class="pos-datetime" id="posDateTime"></span>
+          </div>
+          <div class="pos-topbar-right">
+            <span class="pos-shift-badge" id="posShiftBadge">🟢 Active</span>
+            <span class="pos-cashier-name" id="posCashierName">👤 Cashier</span>
+          </div>
+        </div>
+
+        <div class="pos-body">
+          <div class="pos-left">
+            <div class="pos-search-row">
+              <div class="pos-search-wrap">
+                <input type="text" id="posSearch" placeholder="Search product..." oninput="Cashier.filterProducts(this.value)" class="pos-search-input" autofocus>
+              </div>
+              <input type="text" id="posBarcode" placeholder="📷 Scan barcode..." onkeydown="Cashier.handleBarcode(event)" class="pos-barcode-input"
+                title="Scan or type barcode then press Enter">
+            </div>
+
+            <div class="pos-categories" id="posCategories"></div>
+
+            <div id="posLoadingSkeleton" class="pos-skeleton hidden">
+              <div class="pos-skeleton-grid">
+                <div class="pos-skeleton-card"></div>
+                <div class="pos-skeleton-card"></div>
+                <div class="pos-skeleton-card"></div>
+                <div class="pos-skeleton-card"></div>
+                <div class="pos-skeleton-card"></div>
+                <div class="pos-skeleton-card"></div>
+              </div>
+            </div>
+
+            <div id="posProductGrid" class="pos-product-grid"></div>
+
+            <div id="posEmptyState" class="pos-empty hidden">
+              <div class="pos-empty-icon">📦</div>
+              <div class="pos-empty-text">No products found</div>
+            </div>
+          </div>
+
+          <div class="pos-right">
+            <div class="pos-cart-panel">
+              <div class="pos-cart-header">
+                <span>🛍️ Current Sale</span>
+                <span class="pos-cart-count" id="posCartCount">0 items</span>
+              </div>
+
+              <div class="pos-cart-items" id="posCartItems">
+                <div class="pos-cart-empty">
+                  <span class="pos-cart-empty-icon">🛒</span>
+                  <span>Cart is empty</span>
+                  <span class="pos-cart-empty-hint">Scan or tap products to add</span>
+                </div>
+              </div>
+
+              <div class="pos-cart-summary">
+                <div class="pos-summary-row">
+                  <span>Subtotal</span>
+                  <span id="posSubtotal">₱0.00</span>
+                </div>
+                <div class="pos-summary-row pos-summary-tax">
+                  <span id="posTaxLabel">Tax</span>
+                  <span id="posTax">₱0.00</span>
+                </div>
+                <div class="pos-summary-row pos-summary-discount hidden" id="posDiscountRow">
+                  <span>Discount</span>
+                  <span id="posDiscount" class="text-success">−₱0.00</span>
+                </div>
+                <div class="pos-summary-row pos-summary-total">
+                  <span>TOTAL</span>
+                  <span id="posTotal">₱0.00</span>
+                </div>
+              </div>
+
+              <div class="pos-discount-row">
+                <input type="number" id="posDiscountInput" placeholder="Discount %" min="0" max="100" step="1"
+                  oninput="Cashier.updateDiscount(this.value)" class="pos-discount-input">
+                <button class="btn btn-sm btn-ghost" onclick="Cashier.clearDiscount()" title="Clear discount">✕</button>
+              </div>
+
+              <div class="pos-payment-methods">
+                <button class="pos-pm-btn active" data-method="cash" onclick="Cashier.selectPaymentMethod('cash')">
+                  <span class="pos-pm-icon">💵</span>
+                  <span class="pos-pm-label">Cash</span>
+                </button>
+                <button class="pos-pm-btn" data-method="gcash" onclick="Cashier.selectPaymentMethod('gcash')">
+                  <span class="pos-pm-icon">📱</span>
+                  <span class="pos-pm-label">GCash</span>
+                </button>
+                <button class="pos-pm-btn" data-method="card" onclick="Cashier.selectPaymentMethod('card')">
+                  <span class="pos-pm-icon">💳</span>
+                  <span class="pos-pm-label">Card</span>
+                </button>
+              </div>
+
+              <div class="pos-payment-row" id="posCashPayment">
+                <div class="pos-payment-label">Amount Tendered</div>
+                <div class="pos-payment-input-group">
+                  <span class="pos-currency-sign">₱</span>
+                  <input type="number" id="posTendered" placeholder="0.00" step="0.01" min="0"
+                    oninput="Cashier.calculateChange()" class="pos-tendered-input">
+                </div>
+                <div class="pos-quick-amounts">
+                  <button class="pos-qa-btn" onclick="Cashier.setTendered(20)">₱20</button>
+                  <button class="pos-qa-btn" onclick="Cashier.setTendered(50)">₱50</button>
+                  <button class="pos-qa-btn" onclick="Cashier.setTendered(100)">₱100</button>
+                  <button class="pos-qa-btn" onclick="Cashier.setTendered(200)">₱200</button>
+                  <button class="pos-qa-btn" onclick="Cashier.setTendered(500)">₱500</button>
+                  <button class="pos-qa-btn" onclick="Cashier.setTendered(1000)">₱1K</button>
+                </div>
+              </div>
+
+              <div class="pos-payment-row hidden" id="posNonCashPayment">
+                <div class="pos-payment-label">Reference # (optional)</div>
+                <div class="pos-payment-input-group">
+                  <input type="text" id="posRefNumber" placeholder="e.g. GCash ref or last 4 digits" class="pos-tendered-input">
+                </div>
+              </div>
+
+              <div class="pos-change-row hidden" id="posChangeRow">
+                <span class="pos-change-label">Change Due</span>
+                <span class="pos-change-amount" id="posChangeAmount">₱0.00</span>
+              </div>
+
+              <button class="pos-checkout-btn" onclick="payCart()" id="posCheckoutBtn">
+                <span id="posChargeLabel">💳 Charge</span>
+                <span id="posCheckoutTotal">₱0.00</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pos-bottombar">
+          <button class="pos-action-btn" onclick="Cashier.suspendSale()" title="Hold this sale for later">
+            <span class="pos-action-icon">⏸️</span> <span class="pos-action-label">Hold</span>
+          </button>
+          <button class="pos-action-btn" onclick="Cashier.resumeSale()" title="Resume a held sale">
+            <span class="pos-action-icon">▶️</span> <span class="pos-action-label">Resume</span>
+          </button>
+          <button class="pos-action-btn" onclick="Cashier.clearCart()" title="Remove all items from cart">
+            <span class="pos-action-icon">🗑️</span> <span class="pos-action-label">Clear</span>
+          </button>
+          <button class="pos-action-btn" onclick="Cashier.voidLastItem()" title="Remove last item from cart">
+            <span class="pos-action-icon">↩️</span> <span class="pos-action-label">Void</span>
+          </button>
+          <button class="pos-action-btn" onclick="Cashier.reprintReceipt()" title="Print the last receipt">
+            <span class="pos-action-icon">🖨️</span> <span class="pos-action-label">Reprint</span>
+          </button>
+          <button class="pos-action-btn pos-action-new" onclick="Cashier.newSale()" title="Start a new sale (clear cart)">
+            <span class="pos-action-icon">🆕</span> <span class="pos-action-label">New Sale</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- === TRANSACTIONS PANEL === -->
+      <section id="cashier-transactions" class="panel" data-module="cashier">
+        <div class="panel-header">
+          <div class="panel-header-left">
+            <h2>🧾 My Transactions</h2>
+            <p class="panel-subtitle">Your recent sales and payment history</p>
+          </div>
+        </div>
+        <div class="cp-card">
+          <div class="cp-card-toolbar">
+            <div class="cp-search-wrap">
+              <input type="text" id="ctSearch" placeholder="Search by receipt # or item..." oninput="CashierModule.filterTransactions(this.value)" class="cp-search-input">
+            </div>
+          </div>
+          <div class="cp-table-wrap">
+            <table class="cp-table">
+              <thead><tr><th>Receipt #</th><th>Date</th><th>Items</th><th>Total</th><th>View</th></tr></thead>
+              <tbody id="cashierTransactionsBody">
+                <tr><td colspan="5" class="text-center text-muted">No transactions found.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- === RECEIPTS PANEL === -->
+      <section id="cashier-receipts" class="panel" data-module="cashier">
+        <div class="panel-header">
+          <div class="panel-header-left">
+            <h2>📄 Receipt History</h2>
+            <p class="panel-subtitle">View and reprint past receipts</p>
+          </div>
+        </div>
+        <div class="cp-card">
+          <div class="cp-table-wrap">
+            <table class="cp-table">
+              <thead><tr><th>Receipt #</th><th>Date</th><th>Items</th><th>Total</th><th>Action</th></tr></thead>
+              <tbody id="cashierReceiptsBody">
+                <tr><td colspan="5" class="text-center text-muted">No receipts found.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- === MY PROFILE PANEL === -->
+      <section id="cashier-profile" class="panel" data-module="cashier">
+        <div class="panel-header">
+          <div class="panel-header-left">
+            <h2>👤 My Profile</h2>
+            <p class="panel-subtitle">Your account information and settings</p>
+          </div>
+        </div>
+        <div class="cp-card cp-profile-card">
+          <div class="cp-profile-avatar">
+            <span class="cp-profile-avatar-icon" id="profileAvatarIcon">👤</span>
+            <div class="cp-profile-avatar-ring"></div>
+          </div>
+          <div class="cp-profile-fields">
+            <div class="cp-profile-field">
+              <span class="cp-profile-label">Full Name</span>
+              <span class="cp-profile-value" id="profileName">—</span>
+            </div>
+            <div class="cp-profile-field">
+              <span class="cp-profile-label">Username</span>
+              <span class="cp-profile-value" id="profileUsername">—</span>
+            </div>
+            <div class="cp-profile-field">
+              <span class="cp-profile-label">Role</span>
+              <span class="cp-profile-value" id="profileRole">cashier</span>
+            </div>
+            <div class="cp-profile-field">
+              <span class="cp-profile-label">Email</span>
+              <span class="cp-profile-value" id="profileEmail">—</span>
+            </div>
+            <div class="cp-profile-field">
+              <span class="cp-profile-label">Contact</span>
+              <span class="cp-profile-value" id="profileContact">—</span>
+            </div>
+            <div class="cp-profile-field">
+              <span class="cp-profile-label">Last Login</span>
+              <span class="cp-profile-value" id="profileLastLogin">—</span>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="CashierModule.changePassword()">🔑 Change Password</button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- RECEIPT MODAL -->
+<div id="receiptModal" class="modal-overlay">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>🧾 Receipt</h2>
+      <button class="modal-close" onclick="closeReceipt()">✕</button>
+    </div>
+    <div class="receipt-body">
+      <div class="receipt-store-info">
+        <strong id="receiptStoreName">Sari-Sari Store</strong><br>
+        <small id="receiptStoreAddress"></small><br>
+        <small id="receiptDate"></small>
+      </div>
+      <div class="receipt-meta">
+        <span>Receipt #<b id="receiptId"></b></span>
+        <span>Cashier: <b id="receiptCashier"></b></span>
+      </div>
+      <div id="receiptTaxInfo" class="receipt-tax-info hidden" style="font-size:0.75rem;color:var(--text-muted);padding:4px 16px;"></div>
+      <table class="receipt-table">
+        <thead>
+          <tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr>
+        </thead>
+        <tbody id="receiptItems"></tbody>
+      </table>
+      <div class="receipt-summary" style="padding:8px 16px;border-top:1px dashed var(--border-glass);font-size:0.8rem;">
+        <div class="receipt-summary-row" style="display:flex;justify-content:space-between;padding:2px 0;">
+          <span>Subtotal</span>
+          <span id="receiptSubtotal">₱0.00</span>
+        </div>
+        <div class="receipt-summary-row hidden" id="receiptDiscountRow" style="display:flex;justify-content:space-between;padding:2px 0;">
+          <span>Discount</span>
+          <span id="receiptDiscount" class="text-success">−₱0.00</span>
+        </div>
+        <div class="receipt-summary-row" style="display:flex;justify-content:space-between;padding:2px 0;font-weight:600;border-top:1px solid var(--border-glass);margin-top:4px;padding-top:6px;">
+          <span>TOTAL</span>
+          <span id="receiptTotal">₱0.00</span>
+        </div>
+        <div class="receipt-payment-row" style="display:flex;justify-content:space-between;padding:2px 0;margin-top:4px;border-top:1px dashed var(--border-glass);padding-top:6px;">
+          <span>Payment</span>
+          <span id="receiptPaymentMethod">—</span>
+        </div>
+        <div class="receipt-summary-row hidden" id="receiptTenderedRow" style="display:flex;justify-content:space-between;padding:2px 0;">
+          <span>Amount Tendered</span>
+          <span id="receiptTendered">₱0.00</span>
+        </div>
+        <div class="receipt-summary-row hidden" id="receiptChangeRow" style="display:flex;justify-content:space-between;padding:2px 0;">
+          <span>Change</span>
+          <span id="receiptChange" class="text-success">₱0.00</span>
+        </div>
+      </div>
+      <div class="receipt-header-text" id="receiptHeaderText" style="text-align:center;font-size:0.75rem;color:var(--text-muted);padding:4px 16px;"></div>
+      <div class="receipt-footer">
+        <p id="receiptMessage">Thank you for your purchase! ❤️</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeReceipt()">Close</button>
+      <button class="btn btn-primary" onclick="printReceipt()">🖨️ Print</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     SCRIPTS — ES Modules (Phase 2)
+     ============================================================ -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script type="module" src="js/cashier.js"></script>
+
+</body>
+</html>
